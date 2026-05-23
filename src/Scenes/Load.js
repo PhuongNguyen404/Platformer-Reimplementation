@@ -26,6 +26,21 @@ class Load extends Phaser.Scene {
         // The multiatlas was created using TexturePacker and the Kenny
         // Particle Pack asset pack.
         this.load.multiatlas("kenny-particles", "kenny-particles.json");
+        // SOUNDS
+this.load.audio(
+    "jumpSound",
+    "Sounds/sfx_jump.ogg"
+);
+
+this.load.audio(
+    "coinSound",
+    "Sounds/sfx_coin.ogg"
+);
+
+this.load.audio(
+    "winSound",
+    "Sounds/sfx_gem.ogg"
+);
     }
 
     create() {
