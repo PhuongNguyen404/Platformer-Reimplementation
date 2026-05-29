@@ -1,84 +1,94 @@
+/*
+ * Load.js — Asset preloading and animation creation
+ *
+ * This scene loads every resource the game needs (tilemap, tileset,
+ * character atlas, particle multi-atlas, and sound effects), then
+ * defines the three player animations (walk, idle, jump) before
+ * immediately transitioning to the Platformer scene.
+ */
+
 class Load extends Phaser.Scene {
     constructor() {
         super("loadScene");
     }
 
     preload() {
-        this.load.setPath("./assets/");
+        // ---- Tilemap ----
+        // JSON level data exported from Tiled
+        this.load.tilemapTiledJSON(
+            "platformer-level",
+            "./assets/platformer-level-1.tmj"
+        );
 
-        // Load characters spritesheet
-        this.load.atlas("platformer_characters", "tilemap-characters-packed.png", "tilemap-characters-packed.json");
-
-        // Load tilemap information
-        this.load.image("tilemap_tiles", "tilemap_packed.png");                         // Packed tilemap
-        this.load.tilemapTiledJSON("platformer-level-1", "platformer-level-1.tmj");   // Tilemap in JSON
-
-        // Load the tilemap as a spritesheet
-        this.load.spritesheet("tilemap_sheet", "tilemap_packed.png", {
+        // ---- Tileset ----
+        // Same PNG loaded twice: once as a plain image (for the
+        // tilemap renderer) and once as a spritesheet (so we can
+        // reference individual tile frames for object-layer sprites
+        // like coins and the flag).
+        this.load.image("kenny_tilemap_packed", "./assets/tilemap_packed.png");
+        this.load.spritesheet("tilemap_sheet", "./assets/tilemap_packed.png", {
             frameWidth: 18,
-            frameHeight: 18
+            frameHeight: 18,
         });
 
-        // Oooh, fancy. A multi atlas is a texture atlas which has the textures spread
-        // across multiple png files, so as to keep their size small for use with
-        // lower resource devices (like mobile phones).
-        // kenny-particles.json internally has a list of the png files
-        // The multiatlas was created using TexturePacker and the Kenny
-        // Particle Pack asset pack.
-        this.load.multiatlas("kenny-particles", "kenny-particles.json");
-        // SOUNDS
-this.load.audio(
-    "jumpSound",
-    "Sounds/sfx_jump.ogg"
-);
+        // ---- Character atlas ----
+        // Texture-atlas for the player sprite (square character)
+        this.load.atlas(
+            "characters",
+            "./assets/tilemap-characters-packed.png",
+            "./assets/tilemap-characters-packed.json"
+        );
 
-this.load.audio(
-    "coinSound",
-    "Sounds/sfx_coin.ogg"
-);
+        // ---- Particle multi-atlas ----
+        // 5 texture pages packed into one multi-atlas; Phaser
+        // resolves the correct page automatically by frame name.
+        this.load.multiatlas(
+            "kenny-particles",
+            "./assets/kenny-particles.json",
+            "./assets"
+        );
 
-this.load.audio(
-    "winSound",
-    "Sounds/sfx_gem.ogg"
-);
+        // ---- Sound effects ----
+        this.load.audio("jumpSound", "./assets/Sounds/sfx_jump.ogg");
+        this.load.audio("coinSound", "./assets/Sounds/sfx_coin.ogg");
+        this.load.audio("winSound", "./assets/Sounds/sfx_gem.ogg");
     }
 
     create() {
-        this.anims.create({
-            key: 'walk',
-            frames: this.anims.generateFrameNames('platformer_characters', {
-                prefix: "tile_",
-                start: 0,
-                end: 1,
-                suffix: ".png",
-                zeroPad: 4
-            }),
-            frameRate: 15,
-            repeat: -1
-        });
-
-        this.anims.create({
-            key: 'idle',
-            defaultTextureKey: "platformer_characters",
-            frames: [
-                { frame: "tile_0000.png" }
-            ],
-            repeat: -1
-        });
-
-        this.anims.create({
-            key: 'jump',
-            defaultTextureKey: "platformer_characters",
-            frames: [
-                { frame: "tile_0001.png" }
-            ],
-        });
-
-         // ...and pass to the next Scene
-         this.scene.start("platformerScene");
+        this.createAnimations();
+        // All assets are ready — hand off to the gameplay scene
+        this.scene.start("platformerScene");
     }
 
-    // Never get here since a new scene is started in create()
-    update() {
+    /* ----------------------------------------------------------
+     *  Animation definitions
+     *  Frames reference the "characters" atlas keys
+     *  (tile_0000.png = idle, tile_0001.png = walk step / jump)
+     * ---------------------------------------------------------- */
+    createAnimations() {
+        // Walk: alternating between the two frames at 15 fps
+        this.anims.create({
+            key: "walk",
+            frames: [
+                { key: "characters", frame: "tile_0000.png" },
+                { key: "characters", frame: "tile_0001.png" },
+            ],
+            frameRate: 15,
+            repeat: -1,
+        });
+
+        // Idle: single still frame
+        this.anims.create({
+            key: "idle",
+            frames: [{ key: "characters", frame: "tile_0000.png" }],
+            frameRate: 15,
+        });
+
+        // Jump: single still frame (same visual as second walk frame)
+        this.anims.create({
+            key: "jump",
+            frames: [{ key: "characters", frame: "tile_0001.png" }],
+            frameRate: 15,
+        });
     }
 }
